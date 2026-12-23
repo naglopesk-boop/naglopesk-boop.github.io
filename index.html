@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Luz vs Vazio</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#14101f;overflow:hidden;color:#fff2cf;font:17px/1.5 system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#capa{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;box-sizing:border-box;background:linear-gradient(115deg,#a8553a 0 49.6%,#fff2cf 49.6% 50.4%,#33285e 50.4%);cursor:pointer}
+#capa div{background:#14101fd9;padding:26px 34px;border-radius:14px;max-width:560px}
+h1{margin:0;font-size:clamp(34px,7vw,64px);line-height:1.05;text-shadow:0 3px #14101f}
+p{margin:10px 0 0}#barra{height:12px;border-radius:6px;background:#ffffff2e;margin-top:20px;overflow:hidden}#barra i{display:block;height:100%;width:0;background:#ffb930}
+button{margin-top:18px;font:700 21px system-ui,sans-serif;padding:12px 34px;border:0;border-radius:10px;background:#ffb930;color:#14101f;cursor:pointer}button:focus-visible{outline:3px solid #fff}
+[hidden]{display:none!important}
+</style>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0">O navegador não mostra este jogo.</canvas>
+<div id="capa"><div>
+<h1>Luz vs Vazio</h1>
+<p>Protótipo de luta. Precisa de teclado: setas, Z, X e C.</p>
+<div id="barra" style="padding:0"><i></i></div>
+<p id="txt">Carregando</p>
+<button id="ir" hidden>Jogar</button>
+</div></div>
+<script>
+// REDE: um objeto só para o jogo, até oito pessoas. Dentro do Claude usa a sala da página; fora dele, conexão direta entre os navegadores.
+// Direta: todos ligam em quem criou a sala e também entre si; o que não ligar direto passa por quem criou.
+window.lvRede = (() => {
+  const q = new URLSearchParams(location.search);
+  let st = "", meu = "", eu = "eu", host = false, vez = 0, chegou = [], sala = null, off = null, bc = null, peer = null, chefe = null, cons = new Map(), liga2 = new Map(), tique = 0, ult = new Map();
+  const fim = m => { st = "erro:" + m; };
+  const poe = (id, m) => { chegou.push([id, m]); if (chegou.length > 60) chegou.shift(); };
+  const noClaude = () => !!(window.claude && window.claude.use);
+  const salaP = noClaude() && !q.has("rede") ? window.claude.use("room").catch(() => null) : null;
+  async function pelaSala(cod) {
+    const v = vez, R = await Promise.race([salaP, new Promise(r => setTimeout(() => r(0), 30000))]);
+    if (v !== vez) return;
+    if (!R) return fim("Para jogar online por aqui, entre na sua conta Claude e peça um convite para a página.");
+    try {
+      const s = await R.join("lv-" + cod); if (v !== vez) { s.leave(); return; } sala = s; st = "aberta";
+      off = s.onPeers(({ peers }) => {
+        for (const p of peers) {
+          if (p.sameTab) { eu = p.peer; continue; }
+          const m = p.presence.m; if (p.kind !== "viewer" || typeof m !== "string" || ult.get(p.peer) === m) continue;
+          ult.set(p.peer, m); st = "ligado"; poe(p.peer, m);
+        }
+      }, () => fim("A sala online não está disponível agora."));
+      if (meu) envia();
+    } catch (e) { if (v === vez) fim("Não consegui abrir a sala online."); }
+  }
+  const envia = () => { sala.presence({ m: meu }).catch(() => {}); };
+  const joga = (c, m) => { if (c.open && !(c.dataChannel && c.dataChannel.bufferedAmount > 20000)) try { c.send(m); } catch (e) {} };
+  function direto(cod) {
+    const v = vez, dono = "luzvazio-lv7-" + cod;
+    const guarda = c => {
+      c.on("open", () => { cons.set(c.peer, c); st = "ligado"; });
+      c.on("close", () => { if (cons.get(c.peer) === c) cons.delete(c.peer); if (v === vez && !host && c.peer === dono) fim("Quem criou a sala saiu."); });
+      c.on("data", d => {
+        if (typeof d !== "string" || v !== vez) return;
+        if (d[0] === "{") { // teclas: quem criou repassa para quem não se ligou direto
+          poe(c.peer, d); if (host) for (const [id, o] of cons) if (id !== c.peer && !(liga2.get(id) || []).includes(c.peer)) joga(o, "R" + c.peer + "|" + d);
+        } else if (d[0] === "R" && c.peer === dono) { const k = d.indexOf("|"); poe(d.slice(1, k), d.slice(k + 1)); }
+        else if (d[0] === "K" && host) { try { const l = JSON.parse(d.slice(1)); if (Array.isArray(l)) liga2.set(c.peer, l); } catch (e) {} }
+        else if (d[0] === "L" && c.peer === dono) { try { for (const id of JSON.parse(d.slice(1)).slice(0, 7)) if (typeof id === "string" && eu < id && !cons.has(id) && !liga2.has(id)) { liga2.set(id, 1); guarda(peer.connect(id, { reliable: false, serialization: "raw" })); } } catch (e) {} }
+      });
+    };
+    const abre = () => {
+      if (v !== vez) return; const op = q.has("servidor") ? { host: q.get("servidor").split(":")[0], port: +q.get("servidor").split(":")[1], path: "/", secure: false, config: { iceServers: [] } } : undefined; peer = host ? new Peer(dono, op) : new Peer(op); // ?servidor= é só para testes
+      peer.on("open", id => { eu = id; st = "aberta"; if (!host) guarda(peer.connect(dono, { reliable: false, serialization: "raw" })); });
+      peer.on("connection", c => { if (host && cons.size >= 7) { c.on("open", () => c.close()); return; } guarda(c); });
+      peer.on("error", e => { if (v !== vez || (cons.size && e.type === "peer-unavailable") || (cons.size && e.type === "network")) return; fim(e.type === "peer-unavailable" ? "Não achei essa sala. Confira o código." : e.type === "unavailable-id" ? "Esse código já está em uso. Crie outra sala." : "Não consegui conectar. A rede pode estar bloqueando."); });
+      tique = setInterval(() => { const l = [...cons.keys()]; if (host) for (const [id, c] of cons) joga(c, "L" + JSON.stringify(l.filter(x => x !== id))); else if (cons.has(dono)) joga(cons.get(dono), "K" + JSON.stringify(l.filter(x => x !== dono))); }, 700);
+    };
+    if (window.Peer) return abre();
+    const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"; s.onload = abre; s.onerror = () => fim("Não consegui carregar a conexão online."); document.head.append(s);
+  }
+  function teste(cod) { // ?rede=teste&atraso=60&perda=5 : abas do mesmo navegador
+    eu = "t" + Math.random().toString(36).slice(2, 8); bc = new BroadcastChannel("lv-" + cod); st = "aberta";
+    bc.onmessage = e => { st = "ligado"; poe(e.data.id, e.data.m); };
+  }
+  function entra(cod, h) { sai(); host = h; window.__cod = cod; st = "abrindo"; q.has("rede") ? teste(cod) : noClaude() ? pelaSala(cod) : direto(cod); }
+  function sai() { vez++; clearInterval(tique); try { off && off(); sala && sala.leave(); for (const c of cons.values()) c.close(); peer && peer.destroy(); bc && bc.close(); } catch (e) {} sala = bc = peer = off = null; cons = new Map(); liga2 = new Map(); ult = new Map(); chegou = []; st = meu = ""; eu = "eu"; }
+  return { cria: c => entra(String(c), true), entra: c => entra(String(c), false), sai, estado: () => st, eu: () => eu,
+    manda(m) {
+      meu = String(m);
+      if (sala) envia();
+      else if (bc) { if (Math.random() * 100 >= (+q.get("perda") || 0)) { const b = bc, x = { id: eu, m: meu }; setTimeout(() => { try { b.postMessage(x); } catch (e) {} }, (+q.get("atraso") || 0) + Math.random() * 12); } }
+      else for (const c of cons.values()) joga(c, meu);
+    },
+    pega() { if (!chegou.length) return ""; const c = JSON.stringify(chegou); chegou = []; return c; } };
+})();
+</script>
+<script src="index.js"></script>
+<script>
+{
+  const conf = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4475868,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, $ = s => document.querySelector(s), cv = $("#canvas");
+  const motor = new Engine(conf);
+  const erro = m => { $("#txt").textContent = m; $("#barra").hidden = true; };
+  if (!window.WebAssembly || !document.createElement("canvas").getContext("webgl2")) erro("Este navegador não roda o jogo. Tente o Chrome, o Edge ou o Firefox no computador.");
+  else {
+    // baixa tudo primeiro; o clique em Jogar libera o som e o teclado
+    const prog = (a, t) => { const p = t > 0 ? a / t : 0; $("#barra i").style.width = Math.min(100, p * 100) + "%"; $("#txt").textContent = t > 0 ? "Carregando " + Math.min(100, Math.round(p * 100)) + "%" : "Carregando " + (a / 1e6).toFixed(0) + " MB"; };
+    motor.config.update({ onProgress: prog });
+    const pacote = () => fetch("dados.json?v=72d376a3").then(r => r.json()).then(d => { const t = atob(d.jogo), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b.buffer; });
+    Promise.all([motor.init(conf.executable), pacote().then(b => motor.preloadFile(b, "index.pck"))]).then(() => {
+      $("#barra").hidden = true; $("#txt").textContent = "Para jogar online, todos abrem esta página e usam o mesmo código."; $("#ir").hidden = false; $("#ir").focus();
+      const vai = () => { $("#ir").onclick = $("#capa").onclick = null; $("#txt").textContent = "Abrindo"; motor.start({ args: ["--main-pack", "index.pck"], canvas: cv }).then(() => { $("#capa").hidden = true; cv.focus(); }).catch(e => erro("O jogo não abriu: " + e)); };
+      $("#ir").onclick = e => { e.stopPropagation(); vai(); }; $("#capa").onclick = vai;
+    }).catch(e => erro("Não consegui carregar o jogo: " + e));
+  }
+  addEventListener("pointerdown", () => cv.focus());
+  addEventListener("keydown", e => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "Tab", "Backspace"].includes(e.key) && $("#capa").hidden) e.preventDefault(); });
+}
+</script>
+</body>
+</html>
+

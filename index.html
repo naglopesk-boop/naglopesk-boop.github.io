@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Luz vs Vazio</title>
 <meta name="robots" content="noindex">
-<script>fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => { if (d.n > 1798008631 && !location.search.includes('v=' + d.n)) location.replace(location.pathname + '?v=' + d.n); }).catch(() => {});</script>
+<script>fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => { if (d.n > 1798008821 && !location.search.includes('v=' + d.n)) location.replace(location.pathname + '?v=' + d.n); }).catch(() => {});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 html,body{margin:0;height:100%;background:#14101f;overflow:hidden;color:#fff2cf;font:17px/1.5 system-ui,sans-serif}
@@ -98,7 +98,7 @@ window.lvRede = (() => {
 <script src="index.js"></script>
 <script>
 {
-  const conf = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5442196,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, $ = s => document.querySelector(s), cv = $("#canvas");
+  const conf = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5493484,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, $ = s => document.querySelector(s), cv = $("#canvas");
   const motor = new Engine(conf);
   const erro = m => { $("#txt").textContent = m; $("#barra").hidden = true; };
   if (!window.WebAssembly || !document.createElement("canvas").getContext("webgl2")) erro("Este navegador não roda o jogo. Tente o Chrome, o Edge ou o Firefox no computador.");
@@ -106,7 +106,7 @@ window.lvRede = (() => {
     // baixa tudo primeiro; o clique em Jogar libera o som e o teclado
     const prog = (a, t) => { const p = t > 0 ? a / t : 0; $("#barra i").style.width = Math.min(100, p * 100) + "%"; $("#txt").textContent = t > 0 ? "Carregando " + Math.min(100, Math.round(p * 100)) + "%" : "Carregando " + (a / 1e6).toFixed(0) + " MB"; };
     motor.config.update({ onProgress: prog });
-    const pacote = () => fetch("dados.json?v=fa6f8bca").then(r => r.json()).then(d => { const t = atob(d.jogo), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b.buffer; });
+    const pacote = () => fetch("dados.json?v=deb97f25").then(r => r.json()).then(d => { const t = atob(d.jogo), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b.buffer; });
     Promise.all([motor.init(conf.executable), pacote().then(b => motor.preloadFile(b, "index.pck"))]).then(() => {
       $("#barra").hidden = true; $("#txt").textContent = "Para jogar online, todos abrem esta página e usam o mesmo código."; $("#ir").hidden = false; $("#ir").focus();
       const vai = () => { $("#ir").onclick = $("#capa").onclick = null; $("#txt").textContent = "Abrindo"; motor.start({ args: ["--main-pack", "index.pck"], canvas: cv }).then(() => { $("#capa").hidden = true; cv.focus(); }).catch(e => erro("O jogo não abriu: " + e)); };

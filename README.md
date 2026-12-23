@@ -1,6 +1,6 @@
 # Luz vs Vazio
 
-Jogo de luta (protótipo). Versão de 23/12, 12h42.
+Jogo de luta (protótipo). Versão de 23/12, 13h40.
 
 - Jogar no navegador: https://naglopesk-boop.github.io/
 - Windows: https://naglopesk-boop.github.io/LuzVsVazio-Windows.zip (extraia e abra o programa; ele se atualiza sozinho)

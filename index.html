@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Luz vs Vazio</title>
 <meta name="robots" content="noindex">
-<script>fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => { if (d.n > 1798234571 && !location.search.includes('v=' + d.n)) location.replace(location.pathname + '?v=' + d.n + location.hash); }).catch(() => {});</script>
+<script>fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(d => { if (d.n > 1798239185 && !location.search.includes('v=' + d.n)) location.replace(location.pathname + '?v=' + d.n + location.hash); }).catch(() => {});</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 html,body{margin:0;height:100%;background:#14101f;overflow:hidden;color:#fff2cf;font:17px/1.5 system-ui,sans-serif}
@@ -56,7 +56,7 @@ window.lvRede = (() => {
   const envia = () => { sala.presence({ m: meu }).catch(() => {}); };
   const joga = (c, m) => { if (c.open && !(c.dataChannel && c.dataChannel.bufferedAmount > 20000)) try { c.send(m); } catch (e) {} };
   function direto(cod) {
-    const v = vez, dono = "luzvazio-lv30-" + cod;
+    const v = vez, dono = "luzvazio-lv31-" + cod;
     const guarda = c => {
       c.on("open", () => { cons.set(c.peer, c); st = "ligado"; });
       c.on("close", () => { if (cons.get(c.peer) === c) cons.delete(c.peer); if (v === vez && !host && c.peer === dono) fim("Quem criou a sala saiu."); });
@@ -106,7 +106,7 @@ window.lvRede = (() => {
     // baixa tudo primeiro; o clique em Jogar libera o som e o teclado
     const prog = (a, t) => { const p = t > 0 ? a / t : 0; $("#barra i").style.width = Math.min(100, p * 100) + "%"; $("#txt").textContent = t > 0 ? "Carregando " + Math.min(100, Math.round(p * 100)) + "%" : "Carregando " + (a / 1e6).toFixed(0) + " MB"; };
     motor.config.update({ onProgress: prog });
-    const pacote = () => fetch("dados.json?v=6bed9648").then(r => r.json()).then(d => { const t = atob(d.jogo), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b.buffer; });
+    const pacote = () => fetch("dados.json?v=853a55ba").then(r => r.json()).then(d => { const t = atob(d.jogo), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b.buffer; });
     Promise.all([motor.init(conf.executable), pacote().then(b => motor.preloadFile(b, "index.pck"))]).then(() => {
       $("#barra").hidden = true; $("#txt").textContent = "Para jogar online, todos abrem esta página e usam o mesmo código."; $("#ir").hidden = false; $("#ir").focus();
       const vai = () => { $("#ir").onclick = $("#capa").onclick = null; $("#txt").textContent = "Abrindo"; motor.start({ args: ["--main-pack", "index.pck"], canvas: cv }).then(() => { $("#capa").hidden = true; cv.focus(); }).catch(e => erro("O jogo não abriu: " + e)); };

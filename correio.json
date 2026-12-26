@@ -1,0 +1,18 @@
+{
+ "cartas": [
+  {
+   "id": "boas_vindas",
+   "de": "Equipe Luz vs Vazio",
+   "titulo": "Bem-vindo à cidade",
+   "texto": "Agora a cidade é um lugar de verdade. Ande por ela, fale com quem estiver na rua e descubra o que cada um faz.\n\nEste é o seu correio. Por aqui vão chegar novidades, presentes e cartas nossas.\n\nPara começar, um agrado.",
+   "premio": {
+    "gold": 1000,
+    "lascas": 10,
+    "pot": {
+     "vida": 3,
+     "mana": 2
+    }
+   }
+  }
+ ]
+}
